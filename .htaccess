@@ -1,0 +1,25 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+    
+    # Don't rewrite API requests - let them go to PHP
+    RewriteRule ^api/ - [L]
+    
+    # Don't rewrite if already in build folder
+    RewriteRule ^build/ - [L]
+    
+    # Redirect root to build/index.html
+    RewriteRule ^$ build/index.html [L]
+    
+    # Serve static files from build folder if they exist
+    RewriteCond %{DOCUMENT_ROOT}/build/$1 -f
+    RewriteRule ^(.+)$ build/$1 [L]
+    
+    # For React Router - any path that's not a file goes to index.html
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ build/index.html [L]
+</IfModule>
+
+# If mod_rewrite is not available, use DirectoryIndex
+DirectoryIndex index.php build/index.html
