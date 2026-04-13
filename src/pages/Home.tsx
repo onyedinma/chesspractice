@@ -36,6 +36,8 @@ interface PuzzleBank {
     correct: number;
     accuracy: number;
     currentIndex: number;
+    timerStarted: boolean;
+    timeExpired: boolean;
 }
 
 const MotionSimpleGrid = motion(SimpleGrid);
@@ -232,7 +234,7 @@ const Home: React.FC = () => {
                                 >
                                     {bank.currentIndex === 0 ? 'Start' : 'Continue'}
                                 </Button>
-                                {bank.attempted > 0 && (
+                                {(bank.attempted > 0 || bank.timeExpired) && (
                                     <Button
                                         variant="ghost"
                                         size="xs"

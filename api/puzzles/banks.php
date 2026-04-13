@@ -16,12 +16,13 @@ try {
             pb.name,
             pb.description,
             pb.difficulty,
-            pb.time_limit_seconds, -- Add this
+            pb.time_limit_seconds,
             pb.created_at,
             COUNT(DISTINCT p.id) as total_puzzles,
             COALESCE(sp.total_attempted, 0) as attempted,
             COALESCE(sp.total_correct, 0) as correct,
-            COALESCE(sp.current_puzzle_index, 0) as current_index
+            COALESCE(sp.current_puzzle_index, 0) as current_index,
+            sp.started_at
         FROM puzzle_banks pb
         LEFT JOIN puzzles p ON p.bank_id = pb.id
         LEFT JOIN student_progress sp ON sp.bank_id = pb.id AND sp.user_id = :uid
@@ -37,17 +38,31 @@ try {
         $accuracy = $bank['attempted'] > 0
             ? round(($bank['correct'] / $bank['attempted']) * 100)
             : 0;
+
+        // Check if timer has expired for timed banks
+        $timeExpired = false;
+        $timeLimitSecs = (int) ($bank['time_limit_seconds'] ?? 0);
+        if ($timeLimitSecs > 0 && !empty($bank['started_at'])) {
+            $startedAt = strtotime($bank['started_at']);
+            $elapsed = time() - $startedAt;
+            if ($elapsed >= $timeLimitSecs) {
+                $timeExpired = true;
+            }
+        }
+
         return [
             'id' => (int) $bank['id'],
             'name' => $bank['name'],
             'description' => $bank['description'],
             'difficulty' => $bank['difficulty'],
-            'time_limit_seconds' => (int) ($bank['time_limit_seconds'] ?? 0),
+            'time_limit_seconds' => $timeLimitSecs,
             'totalPuzzles' => (int) $bank['total_puzzles'],
             'attempted' => (int) $bank['attempted'],
             'correct' => (int) $bank['correct'],
             'accuracy' => $accuracy,
             'currentIndex' => (int) $bank['current_index'],
+            'timerStarted' => !empty($bank['started_at']),
+            'timeExpired' => $timeExpired,
             'createdAt' => $bank['created_at']
         ];
     }, $banks);

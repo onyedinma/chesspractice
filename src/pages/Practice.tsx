@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { puzzlesAPI as puzzlesResetAPI } from '../services/api';
 import {
     Box,
     VStack,
@@ -252,6 +253,24 @@ const Practice: React.FC = () => {
         );
     }
 
+    const handleRetry = async () => {
+        if (!bankId) return;
+        try {
+            const response = await puzzlesResetAPI.resetBank(parseInt(bankId));
+            if (response.data?.success) {
+                setCompleted(false);
+                setTimeRemaining(null);
+                setTimeLimit(0);
+                setProgress(null);
+                setPuzzle(null);
+                loadNextPuzzle();
+            }
+        } catch (err) {
+            console.error('Reset error:', err);
+            toast({ title: 'Failed to reset. Please try again.', status: 'error' });
+        }
+    };
+
     if (completed) {
         return (
             <Flex minH="100vh" align="center" justify="center" p={6}>
@@ -270,9 +289,19 @@ const Practice: React.FC = () => {
                                     : "You've completed all puzzles in this bank!"
                                 }
                             </Text>
-                            <Button variant="solid" onClick={() => navigate('/')}>
-                                Back to Home
-                            </Button>
+                            <HStack spacing={4}>
+                                <Button variant="solid" onClick={() => navigate('/')}>
+                                    Back to Home
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    colorScheme="cyan"
+                                    onClick={handleRetry}
+                                    _hover={{ bg: 'whiteAlpha.200' }}
+                                >
+                                    🔄 Try Again
+                                </Button>
+                            </HStack>
                         </VStack>
                     </CardBody>
                 </Card>
